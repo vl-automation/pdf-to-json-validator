@@ -146,6 +146,7 @@ tr.row-ok{background:#f7fdfb}
 tr.row-flag{background:#fff8ed}
 .pill{display:inline-block;font:700 11.5px/1.2 var(--mono);padding:3px 7px;border-radius:5px;white-space:nowrap}
 .pill.ok{background:var(--ok-bg);color:var(--ok-fg)}
+.pill.review{background:#e1edff;color:#164886}
 .pill.flag{background:var(--flag-bg);color:var(--flag-fg)}
 .pill.err{background:var(--err-bg);color:var(--err-fg)}
 .eval-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
@@ -238,7 +239,7 @@ tr.row-flag{background:#fff8ed}
     <div class="kpis" id="kpiBar" aria-live="polite">
       <div class="kpi"><span>Extracted rows</span><b id="kRows">5</b></div>
       <div class="kpi ok"><span>Rows OK</span><b id="kOk">3</b></div>
-      <div class="kpi flag"><span>Flagged</span><b id="kFlag">2</b></div>
+      <div class="kpi flag"><span>Flagged</span><b id="kFlag">2</b><small id="kReview" hidden></small></div>
       <div class="kpi"><span>Checks passed</span><b id="kEvals">3/5</b></div>
     </div>
   </section>
@@ -291,12 +292,12 @@ tr.row-flag{background:#fff8ed}
       <div class="tab-toolbar">
         <div class="action-group">
           <button type="button" class="btn-primary" id="copyJsonBtn">Copy JSON</button>
-          <button type="button" class="btn-secondary" id="dlJsonBtn">Download Validated JSON</button>
-          <button type="button" class="btn-secondary" id="dlCsvBtn">Download Clean CSV</button>
+          <button type="button" class="btn-secondary" id="dlJsonBtn">Download JSON with Exceptions</button>
+          <button type="button" class="btn-secondary" id="dlCsvBtn">Download CSV with Validation Flags</button>
         </div>
         <span class="copy-status" id="actionStatus" role="status" aria-live="polite"></span>
       </div>
-
+      <p style="font-size:13px;margin:8px 16px">Flagged rows require review before import or payment processing.</p>
       <div class="tab-panel" id="panelJson" role="tabpanel" aria-labelledby="tabBtnJson">
         <div class="schema-strip" id="schemaStrip"></div>
         <pre class="json-box" id="jsonBox" tabindex="0"></pre>
@@ -321,8 +322,8 @@ tr.row-flag{background:#fff8ed}
 
   <footer class="cta-band" aria-label="Sample check call to action">
     <div class="cta-copy">
-      <h2>Send 1 anonymized sample PDF — get validated JSON/CSV + exception report within 24h</h2>
-      <p>Works from anonymized files with no store admin or live system access required. Static JSON, clean CSV/Excel, and exact row-level exception diagnostics.</p>
+      <h2>Send the document type, column names and approximate file volume for a written quote.</h2>
+      <p>Custom PDF-to-JSON and spreadsheet validation projects start at USD 300. Scope, acceptance criteria and delivery dates are agreed before work begins. This interactive example uses prepared synthetic data to demonstrate the output format and validation rules.</p>
     </div>
     <div class="cta-links">
       <a class="cta-btn" href="mailto:fishvl858@gmail.com">fishvl858@gmail.com</a>
@@ -428,7 +429,7 @@ const VENDORS = {
       'pcs_per_unit: int(>0)',
       'unit_price: Decimal',
       'price_per_pc: Decimal',
-      'status: OK|FLAGGED'
+      'status: OK|REVIEW|FLAGGED'
     ],
     rawLines: [
       { text: 'ALDER FURNITURE FITTINGS  ::  WHOLESALE CATALOG Q1  (USD)', kind: '' },
@@ -447,7 +448,7 @@ const VENDORS = {
       vendor: 'Alder Hardware & Furniture Fittings',
       catalog_cycle: 'Q1',
       currency: 'USD',
-      unique_skus_valid: 3,
+      unique_skus_valid: 2,
       duplicate_sku_conflicts: 1,
       missing_sku_rows: 1
     },
@@ -463,7 +464,7 @@ const VENDORS = {
       { key: 'issue', label: 'Issue / Note', isText: true }
     ],
     rows: [
-      { source_line: 4, sku: 'AH-HNG-110', item_name: 'Soft-Close Hinge 110deg', pack_unit: 'box', pcs_per_unit: 20, unit_price: 18.40, price_per_pc: 0.92, currency: 'USD', status: 'OK', issue: '' },
+      { source_line: 4, sku: 'AH-HNG-110', item_name: 'Soft-Close Hinge 110deg', pack_unit: 'box', pcs_per_unit: 20, unit_price: 18.40, price_per_pc: 0.92, currency: 'USD', status: 'REVIEW', issue: 'Duplicate SKU conflict — verify with supplier before import' },
       { source_line: 5, sku: 'AH-SLD-220', item_name: 'Full-Ext Drawer Slide', pack_unit: 'set', pcs_per_unit: 2, unit_price: 11.60, price_per_pc: 5.80, currency: 'USD', status: 'OK', issue: '' },
       { source_line: 6, sku: null, item_name: 'Brushed Steel Pull 160mm', pack_unit: 'pcs', pcs_per_unit: 1, unit_price: 2.85, price_per_pc: 2.85, currency: 'USD', status: 'FLAGGED', issue: 'MISSING_REQUIRED_FIELD: sku is empty in raw table' },
       { source_line: 7, sku: 'AH-PIN-305', item_name: 'Nickel Shelf Support Pin', pack_unit: 'carton', pcs_per_unit: 50, unit_price: 9.50, price_per_pc: 0.19, currency: 'USD', status: 'OK', issue: '' },
@@ -474,9 +475,10 @@ const VENDORS = {
       { name: 'Math Cross-Check', passed: true, metric: '5/5 normalized', detail: 'Computed price_per_pc = unit_price / pcs_per_unit for all rows; exposed 20.9x per-piece jump on conflicting duplicate row 8.' },
       { name: 'Missing Required Fields', passed: false, metric: '1 missing SKU', detail: 'Line 6 ("Brushed Steel Pull 160mm") has no SKU code and is blocked from silent import.' },
       { name: 'Duplicate SKU Check', passed: false, metric: '1 duplicate SKU', detail: 'AH-HNG-110 appears on line 4 (box of 20 at 18.40) and line 8 (pcs at 19.20); requires buyer confirmation.' },
-      { name: 'Exception Count', passed: false, metric: '2 flagged rows', detail: '3 rows cleanly normalized; 2 rows quarantined with exact source-line citations.' }
+      { name: 'Exception Count', passed: false, metric: '2 flagged, 1 review', detail: '2 rows OK. Check lines 4, 6 and 8 before import.' }
     ],
     exceptions: [
+      { code: 'DUPLICATE_SKU_REVIEW', ref: 'Line 4 · AH-HNG-110', detail: 'Duplicate SKU conflict — verify with supplier before import' },
       { code: 'MISSING_REQUIRED_FIELD', ref: 'Line 6 · [blank SKU]', detail: 'Product "Brushed Steel Pull 160mm" (pcs, 2.85 USD) lacks a required SKU identifier in column 1.' },
       { code: 'DUPLICATE_SKU', ref: 'Line 8 · AH-HNG-110', detail: 'Duplicate entry for AH-HNG-110 lists unit="pcs" at 19.20 USD vs line 4 unit="box (20 pcs)" at 18.40 USD (0.92/pc). Silent overwrite prevented.' }
     ]
@@ -557,7 +559,8 @@ let statusTimer = null;
 
 function buildPayload(v) {
   const okCount = v.rows.filter(r => r.status === 'OK').length;
-  const flagCount = v.rows.filter(r => r.status !== 'OK').length;
+  const flagCount = v.rows.filter(r => r.status === 'FLAGGED').length;
+  const reviewCount = v.rows.filter(r => r.status === 'REVIEW').length;
   const evalPassed = v.evals.filter(e => e.passed).length;
   return {
     schema_version: '1.0',
@@ -567,6 +570,7 @@ function buildPayload(v) {
       extracted_rows: v.rows.length,
       rows_ok: okCount,
       rows_flagged: flagCount,
+      ...(reviewCount ? { rows_review: reviewCount } : {}),
       eval_checks_passed: evalPassed,
       eval_checks_total: v.evals.length
     },
@@ -672,6 +676,8 @@ function renderVendor(key) {
   $('kRows').textContent = String(payload.summary.extracted_rows);
   $('kOk').textContent = String(payload.summary.rows_ok);
   $('kFlag').textContent = String(payload.summary.rows_flagged);
+  $('kReview').hidden = !payload.summary.rows_review;
+  $('kReview').textContent = payload.summary.rows_review ? ' + ' + payload.summary.rows_review + ' review' : '';
   $('kEvals').textContent = payload.summary.eval_checks_passed + '/' + payload.summary.eval_checks_total;
 
   // Left panel — Raw Messy PDF Preview
@@ -696,7 +702,7 @@ function renderVendor(key) {
     const cells = v.columns.map(c => {
       const val = r[c.key];
       if (c.key === 'status') {
-        return '<td><span class="pill ' + (isOk ? 'ok' : 'flag') + '">' + esc(val) + '</span></td>';
+        return '<td><span class="pill ' + (isOk ? 'ok' : val === 'REVIEW' ? 'review' : 'flag') + '">' + esc(val) + '</span></td>';
       }
       const cls = c.isText ? ' class="text-col"' : '';
       const disp = (val === null || val === undefined || val === '') ? '—' : (typeof val === 'number' && !Number.isInteger(val) ? val.toFixed(2) : String(val));
@@ -738,13 +744,13 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 $('copyJsonBtn').addEventListener('click', copyJson);
 $('dlJsonBtn').addEventListener('click', () => {
   const jsonText = JSON.stringify(buildPayload(VENDORS[activeVendor]), null, 2);
-  triggerDownload(jsonText, 'validated_output.json', 'application/json;charset=utf-8');
-  flashStatus('Downloaded validated_output.json');
+  triggerDownload(jsonText, 'validation_results.json', 'application/json;charset=utf-8');
+  flashStatus('Downloaded validation_results.json');
 });
 $('dlCsvBtn').addEventListener('click', () => {
   const csvText = buildCsv(VENDORS[activeVendor]);
-  triggerDownload(csvText, 'clean_table.csv', 'text/csv;charset=utf-8');
-  flashStatus('Downloaded clean_table.csv');
+  triggerDownload(csvText, 'validation_results.csv', 'text/csv;charset=utf-8');
+  flashStatus('Downloaded validation_results.csv');
 });
 
 renderVendor('vendorA');
