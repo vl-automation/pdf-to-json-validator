@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<link rel="canonical" href="https://vl-automation.github.io/pdf-to-json-validator/">
+<meta name="description" content="Convert irregular supplier PDFs into schema-validated JSON and clean CSV/Sheets tables with automated math, duplicate, and missing-field checks. Processed locally in your browser without file uploads.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vl-automation.github.io/pdf-to-json-validator/">
+<meta property="og:title" content="Structured PDF-to-JSON/Sheets Validator · VL Automation">
+<meta property="og:description" content="Convert irregular supplier PDFs into schema-validated JSON and clean CSV/Sheets tables with automated math, duplicate, and missing-field checks.">
+<meta property="og:image" content="https://vl-automation.github.io/pdf-to-json-validator/og-pdf-json-v1.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Messy PDF transformed through strict schema validation and eval checks into clean JSON and flagged exceptions.">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://vl-automation.github.io/pdf-to-json-validator/og-pdf-json-v1.png">
+<title>Structured PDF-to-JSON/Sheets Validator · VL Automation</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --ink:#132e43;
+  --muted:#506779;
+  --green:#006654;
+  --green-btn:#08685e;
+  --green-hover:#0a7e72;
+  --line:#d6e0e6;
+  --bg:#f3f6f8;
+  --card:#ffffff;
+  --ok-bg:#d7f5e8;
+  --ok-fg:#096447;
+  --flag-bg:#ffebcc;
+  --flag-fg:#8a4300;
+  --err-bg:#ffe4e6;
+  --err-fg:#942e37;
+  --code-bg:#0f2434;
+  --code-ink:#e6f1f7;
+  --mono:Consolas,"Courier New",monospace;
+}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,Arial,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line)}
+nav,main{width:min(1180px,93%);margin:auto}
+nav{min-height:62px;padding:8px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px}
+.brand{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:700;letter-spacing:-.4px;color:var(--ink);text-decoration:none}
+.logo{width:30px;height:30px;flex-shrink:0}
+.nav-links{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.nav-links a{text-decoration:none;font-weight:600;padding:5px 10px;border-radius:7px;color:var(--muted)}
+.nav-links a:hover{background:#eef4f7;color:var(--ink)}
+.nav-links a[aria-current=page]{background:#e1f6f1;color:var(--green)}
+a{color:inherit;text-underline-offset:4px}
+:focus-visible{outline:3px solid #126cdb;outline-offset:2px}
+main{padding-bottom:36px}
+h1,h2,h3,p{margin:0}
+.intro{margin:26px 0 20px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.eyebrow{letter-spacing:.11em;color:var(--green);font-size:12px;font-weight:700;text-transform:uppercase}
+h1{font-size:clamp(26px,3.5vw,40px);letter-spacing:-.04em;line-height:1.15;margin:6px 0 8px}
+.intro-copy{max-width:660px}
+.intro-copy p{color:var(--muted);font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(92px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-width:0}
+.kpi span{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.kpi b{display:block;font:700 24px/1.2 var(--mono);color:var(--ink);margin-top:3px}
+.kpi.ok b{color:var(--green)}
+.kpi.flag b{color:#a34b10}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.section-head h2{font-size:18px;letter-spacing:-.3px}
+.section-head small{font-size:13px;color:var(--muted)}
+.vendor-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.vendor-btn{
+  cursor:pointer;text-align:left;background:var(--card);color:var(--ink);
+  border:1px solid var(--line);border-radius:13px;padding:14px 16px;
+  font:inherit;position:relative;transition:border-color .15s,box-shadow .15s;min-width:0
+}
+.vendor-btn:hover{border-color:#7193a9}
+.vendor-btn[aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green);background:#f7fffc}
+.vendor-btn[aria-pressed=true]::after{
+  content:"✓";position:absolute;right:12px;top:12px;width:20px;height:20px;
+  border-radius:50%;background:var(--green);color:#fff;text-align:center;font:700 12px/20px Arial,sans-serif
+}
+.vendor-tag{display:inline-block;font:700 11px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--green);background:#e1f6f1;padding:3px 7px;border-radius:5px;margin-bottom:6px}
+.vendor-btn strong{display:block;font-size:15px;line-height:1.3;padding-right:24px}
+.vendor-btn small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px;line-height:1.4}
+.workspace{display:grid;grid-template-columns:minmax(0,0.94fr) minmax(0,1.26fr);gap:16px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.panel-head{
+  padding:14px 18px;border-bottom:1px solid #e3ebf0;display:flex;align-items:center;
+  justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fafcfd
+}
+.panel-head h2{font-size:16px;letter-spacing:-.2px}
+.meta-chip{font:600 12px/1.2 var(--mono);color:var(--muted);background:#edf3f7;padding:4px 8px;border-radius:6px}
+.raw-meta{padding:10px 18px;background:#f4f8fa;border-bottom:1px solid #e3ebf0;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.raw-meta b{color:var(--ink)}
+.raw-body{background:var(--code-bg);color:var(--code-ink);padding:14px 16px;overflow-x:auto;-webkit-overflow-scrolling:touch;font:12.5px/1.6 var(--mono);min-height:430px}
+.raw-line{display:flex;gap:12px;padding:1px 6px;border-radius:4px;white-space:pre}
+.raw-line.trap{background:rgba(245,158,11,.18);border-left:3px solid #f59e0b;padding-left:6px}
+.raw-line.err{background:rgba(244,63,94,.20);border-left:3px solid #fb7185;padding-left:6px}
+.ln{color:#6f8ea3;user-select:none;min-width:22px;text-align:right;flex-shrink:0}
+.raw-legend{padding:10px 18px;background:#fafcfd;border-top:1px solid #e3ebf0;font-size:12px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.dot.amber{background:#f59e0b}.dot.rose{background:#fb7185}
+.tabs{display:flex;gap:6px;padding:12px 16px 0;border-bottom:1px solid #e3ebf0;background:#fafcfd;flex-wrap:wrap}
+.tab-btn{
+  cursor:pointer;border:1px solid transparent;border-bottom:0;background:transparent;color:var(--muted);
+  font:600 13px/1.3 inherit;padding:9px 13px;border-radius:9px 9px 0 0;position:relative;top:1px
+}
+.tab-btn:hover{color:var(--ink);background:#eef4f7}
+.tab-btn[aria-selected=true]{background:var(--card);color:var(--green);border-color:#d6e0e6;font-weight:700}
+.tab-toolbar{
+  padding:12px 16px;border-bottom:1px solid #e8eff3;display:flex;align-items:center;
+  justify-content:space-between;gap:10px;flex-wrap:wrap
+}
+.action-group{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn-primary,.btn-secondary{
+  cursor:pointer;border-radius:8px;font:600 13px/1.2 inherit;padding:8px 13px;display:inline-flex;
+  align-items:center;gap:6px;white-space:nowrap
+}
+.btn-primary{background:var(--green-btn);color:#fff;border:1px solid var(--green-btn)}
+.btn-primary:hover{background:var(--green-hover)}
+.btn-secondary{background:#fff;color:var(--ink);border:1px solid #b8cbd6}
+.btn-secondary:hover{border-color:var(--green);background:#f1faf7}
+.copy-status{font-size:12.5px;font-weight:700;color:var(--green);min-height:18px}
+.tab-panel{padding:16px;min-width:0}
+.tab-panel[hidden]{display:none}
+.schema-strip{
+  display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding:9px 11px;
+  background:#f4f8fa;border:1px solid #dce6ec;border-radius:9px;font:11.5px/1.4 var(--mono);color:#324e63
+}
+.schema-strip strong{color:var(--ink);font-family:inherit;margin-right:4px}
+.schema-pill{background:#fff;border:1px solid #cddbe3;padding:2px 6px;border-radius:5px}
+.json-box{
+  margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:14px 16px;
+  overflow-x:auto;-webkit-overflow-scrolling:touch;max-height:460px;overflow-y:auto;
+  font:12.5px/1.55 var(--mono);white-space:pre
+}
+.jk{color:#7dd3fc}.js{color:#86efac}.jn{color:#fcd34d}.jb{color:#c4b5fd}.jnull{color:#fda4af;font-weight:700}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;max-width:100%}
+table{width:100%;min-width:780px;border-collapse:collapse;font-size:13px;text-align:left}
+th,td{padding:9px 10px;border-bottom:1px solid #e5edf2;vertical-align:top}
+th{background:#eef4f7;color:#395264;font-size:12px;font-weight:700;white-space:nowrap}
+td{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+td.text-col{font-family:inherit;white-space:normal;min-width:175px;overflow-wrap:break-word}
+tr.row-ok{background:#f7fdfb}
+tr.row-flag{background:#fff8ed}
+.pill{display:inline-block;font:700 11.5px/1.2 var(--mono);padding:3px 7px;border-radius:5px;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok-fg)}
+.pill.flag{background:var(--flag-bg);color:var(--flag-fg)}
+.pill.err{background:var(--err-bg);color:var(--err-fg)}
+.eval-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.eval-card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fafcfd}
+.eval-card.pass{border-left:4px solid var(--green)}
+.eval-card.fail{border-left:4px solid #c25711;background:#fffbf4}
+.eval-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.eval-top strong{font-size:13.5px;color:var(--ink)}
+.eval-card p{font-size:12.5px;color:var(--muted);line-height:1.45}
+.exc-head{font-size:14px;font-weight:700;margin:0 0 8px;color:var(--ink)}
+.exc-list{display:grid;gap:9px}
+.exc-item{border:1px solid #f0d4b3;background:#fffaf2;border-radius:10px;padding:11px 13px}
+.exc-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.exc-item-top b{font:700 13px/1.2 var(--mono);color:var(--ink)}
+.exc-item p{font-size:13px;color:#3b4f5e;line-height:1.45}
+.cta-band{
+  margin:22px 0 14px;border-radius:15px;padding:24px 28px;background:#102e43;color:#fff;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap
+}
+.cta-copy{max-width:650px}
+.cta-band h2{font-size:21px;letter-spacing:-.3px;line-height:1.3}
+.cta-band p{color:#cfe0ea;font-size:14px;margin-top:6px}
+.cta-links{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cta-btn{
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:700;font-size:13.5px;
+  padding:10px 15px;border-radius:9px;background:#12806e;color:#fff;border:1px solid #26a08b
+}
+.cta-btn:hover{background:#169882}
+.cta-ghost{
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:600;font-size:13px;
+  padding:9px 13px;border-radius:9px;background:rgba(255,255,255,.08);color:#e6f2f8;border:1px solid rgba(255,255,255,.22)
+}
+.cta-ghost:hover{background:rgba(255,255,255,.16)}
+.cross-strip{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)
+}
+.cross-links{display:flex;gap:14px;flex-wrap:wrap}
+.cross-links a{color:#125967;font-weight:600}
+@media(max-width:980px){
+  .workspace{grid-template-columns:1fr}
+  .raw-body{min-height:260px}
+  .kpis{width:100%}
+}
+@media(max-width:740px){
+  nav,main{width:92%}
+  .nav-links{width:100%}
+  .nav-links a{padding:7px 10px;font-size:12px;min-height:36px;display:inline-flex;align-items:center}
+  .intro{margin:18px 0 16px;gap:14px}
+  .kpis{grid-template-columns:repeat(2,1fr);gap:8px}
+  .vendor-bar{grid-template-columns:1fr;gap:9px}
+  .eval-grid{grid-template-columns:1fr}
+  .panel-head,.tab-toolbar,.tab-panel{padding:12px}
+  .tabs{padding:10px 10px 0}
+  .tab-btn{padding:8px 10px;font-size:12.5px}
+  .action-group{width:100%}
+  .action-group button{flex:1 1 auto;justify-content:center}
+  .cta-band{padding:20px 18px}
+  .cta-links{width:100%}
+  .cta-btn,.cta-ghost{width:100%;justify-content:center}
+  table{min-width:700px}
+}
+</style>
+</head>
+<body>
+<header>
+  <nav aria-label="Primary">
+    <span class="brand">
+      <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="9" fill="#12364b"/>
+        <path d="M7 11l8 15 14-17M19 27l9-11" stroke="#80efd2" stroke-width="3.5" fill="none"/>
+      </svg>
+      VL Automation
+    </span>
+    <div class="nav-links">
+      <a href="https://vl-automation.github.io/ap-3way-match-validator/">3-Way Match</a>
+      <a href="https://vl-automation.github.io/pdf-catalog-validator/">PDF Catalog</a>
+      <a href="https://vl-automation.github.io/pdf-to-json-validator/" aria-current="page">PDF to JSON</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="intro" aria-label="Overview">
+    <div class="intro-copy">
+      <div class="eyebrow">Structured Document Pipeline · Schema + Evals</div>
+      <h1>Structured PDF-to-JSON/Sheets Validator</h1>
+      <p>Inspect how irregular supplier PDFs are normalized into strict typed JSON and clean Google Sheets / CSV tables — with automated math, duplicate, missing-field, and range checks before import.</p>
+    </div>
+    <div class="kpis" id="kpiBar" aria-live="polite">
+      <div class="kpi"><span>Extracted rows</span><b id="kRows">5</b></div>
+      <div class="kpi ok"><span>Rows OK</span><b id="kOk">3</b></div>
+      <div class="kpi flag"><span>Flagged</span><b id="kFlag">2</b></div>
+      <div class="kpi"><span>Checks passed</span><b id="kEvals">3/5</b></div>
+    </div>
+  </section>
+
+  <div class="section-head">
+    <h2>1. Choose a synthetic messy supplier PDF</h2>
+    <small>All examples are synthetic commercial B2B documents · processed locally in your browser without file uploads</small>
+  </div>
+  <div class="vendor-bar" id="vendorBar" role="group" aria-label="Synthetic supplier documents">
+    <button type="button" class="vendor-btn" data-vendor="vendorA" aria-pressed="true">
+      <span class="vendor-tag">Vendor A · Invoice</span>
+      <strong>Irregular Commercial Invoice</strong>
+      <small>Mixed dates &amp; currencies, wrapped lines, and qty &times; unit_price &ne; line_total math errors.</small>
+    </button>
+    <button type="button" class="vendor-btn" data-vendor="vendorB" aria-pressed="false">
+      <span class="vendor-tag">Vendor B · Price Sheet</span>
+      <strong>Multi-Column Wholesale Price Sheet</strong>
+      <small>Mixed box/pcs/carton units, missing SKU on one row, and a conflicting duplicate SKU.</small>
+    </button>
+    <button type="button" class="vendor-btn" data-vendor="vendorC" aria-pressed="false">
+      <span class="vendor-tag">Vendor C · Tech Spec</span>
+      <strong>Technical Product Spec Table</strong>
+      <small>Irregular headers, blank required material field, and a physical weight decimal outlier.</small>
+    </button>
+  </div>
+
+  <div class="workspace">
+    <section class="panel" aria-label="Raw Extracted Messy PDF Text">
+      <div class="panel-head">
+        <h2>Raw Extracted Messy PDF Text / Layout Preview</h2>
+        <span class="meta-chip" id="rawFileChip">northport_inv_2041.pdf</span>
+      </div>
+      <div class="raw-meta">
+        <span><b id="rawVendorName">Northport Electronics &amp; Accessories</b></span>
+        <span id="rawTrapSummary">3 layout traps · 2 math errors</span>
+      </div>
+      <div class="raw-body" id="rawBody" role="region" aria-label="Raw extracted PDF text lines" tabindex="0"></div>
+      <div class="raw-legend">
+        <span><i class="dot amber"></i>Layout / format irregularity</span>
+        <span><i class="dot rose"></i>Validation exception caught by evals</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Validated Output Panel">
+      <div class="tabs" role="tablist" aria-label="Output views">
+        <button type="button" class="tab-btn" id="tabBtnJson" role="tab" aria-selected="true" aria-controls="panelJson" data-tab="json">Structured JSON (Strict Schema)</button>
+        <button type="button" class="tab-btn" id="tabBtnSheet" role="tab" aria-selected="false" aria-controls="panelSheet" data-tab="sheet">Google Sheets / CSV Preview</button>
+        <button type="button" class="tab-btn" id="tabBtnEvals" role="tab" aria-selected="false" aria-controls="panelEvals" data-tab="evals">Validation &amp; Accuracy Checks (Evals)</button>
+      </div>
+      <div class="tab-toolbar">
+        <div class="action-group">
+          <button type="button" class="btn-primary" id="copyJsonBtn">Copy JSON</button>
+          <button type="button" class="btn-secondary" id="dlJsonBtn">Download Validated JSON</button>
+          <button type="button" class="btn-secondary" id="dlCsvBtn">Download Clean CSV</button>
+        </div>
+        <span class="copy-status" id="actionStatus" role="status" aria-live="polite"></span>
+      </div>
+
+      <div class="tab-panel" id="panelJson" role="tabpanel" aria-labelledby="tabBtnJson">
+        <div class="schema-strip" id="schemaStrip"></div>
+        <pre class="json-box" id="jsonBox" tabindex="0"></pre>
+      </div>
+
+      <div class="tab-panel" id="panelSheet" role="tabpanel" aria-labelledby="tabBtnSheet" hidden>
+        <div class="tbl-wrap" role="region" aria-label="Google Sheets and CSV preview table" tabindex="0">
+          <table id="sheetTable">
+            <thead id="sheetHead"></thead>
+            <tbody id="sheetBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panelEvals" role="tabpanel" aria-labelledby="tabBtnEvals" hidden>
+        <div class="eval-grid" id="evalGrid"></div>
+        <h3 class="exc-head">Caught Exceptions — Exact Diagnosis</h3>
+        <div class="exc-list" id="excList"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="cta-band" aria-label="Sample check call to action">
+    <div class="cta-copy">
+      <h2>Send 1 anonymized sample PDF — get validated JSON/CSV + exception report within 24h</h2>
+      <p>Works from anonymized files with no store admin or live system access required. Static JSON, clean CSV/Excel, and exact row-level exception diagnostics.</p>
+    </div>
+    <div class="cta-links">
+      <a class="cta-btn" href="mailto:fishvl858@gmail.com">fishvl858@gmail.com</a>
+      <a class="cta-ghost" href="https://www.linkedin.com/in/vladimir-finichev-qa/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a class="cta-ghost" href="https://github.com/vl-automation" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </footer>
+
+  <div class="cross-strip">
+    <span>Hosted on GitHub Pages · Synthetic demonstration data · Exports generated locally in your browser without file uploads.</span>
+    <div class="cross-links">
+      <a href="https://vl-automation.github.io/pdf-catalog-validator/">PDF Catalog Validator &rarr;</a>
+      <a href="https://vl-automation.github.io/ap-3way-match-validator/">AP 3-Way Match Validator &rarr;</a>
+    </div>
+  </div>
+</main>
+
+<script>
+'use strict';
+
+const VENDORS = {
+  vendorA: {
+    id: 'vendorA',
+    vendorName: 'Northport Electronics & Accessories',
+    docType: 'Commercial Invoice',
+    fileName: 'northport_inv_2041.pdf',
+    trapSummary: 'Mixed dates/currencies · wrapped rows · 2 line math errors',
+    schemaFields: [
+      'invoice_no: str',
+      'issue_date: date(ISO)',
+      'sku: str',
+      'qty: int(>0)',
+      'unit_price: Decimal',
+      'line_total: Decimal',
+      'computed_total: Decimal',
+      'status: OK|FLAGGED'
+    ],
+    rawLines: [
+      { text: 'NORTHPORT ELECTRONICS & ACCESSORIES WHOLESALE   INV# NP-2026-2041', kind: '' },
+      { text: 'Date: 14/11/2026   Ship Date: Nov 14, 2026   Terms: Net 30', kind: 'trap' },
+      { text: '------------------------------------------------------------------', kind: '' },
+      { text: 'ITEM CODE    DESCRIPTION                  QTY    PRICE       TOTAL', kind: '' },
+      { text: 'NP-HUB-101   7-Port USB-C Aluminum Hub     20    USD 18.50  370.00', kind: 'trap' },
+      { text: 'NP-CAB-204   USB-C Braided Cable 2m        40    $ 6,25     275.00', kind: 'err' },
+      { text: '             (reinforced nylon jacket, retail sleeve)             ', kind: 'trap' },
+      { text: 'NP-STD-305   Foldable Laptop Stand         12    24.00 US$  288.00', kind: 'trap' },
+      { text: 'NP-CHG-408   65W Dual-Port Desk Charger    15    USD 28.00  450.00', kind: 'err' },
+      { text: 'NP-ORG-512   Silicone Cable Organizer 5pk  35    5.30 USD   185.50', kind: '' },
+      { text: '------------------------------------------------------------------', kind: '' },
+      { text: 'DECLARED INVOICE SUBTOTAL (2026.11.14)                   1,568.50', kind: 'err' }
+    ],
+    documentMeta: {
+      document_type: 'commercial_invoice',
+      vendor: 'Northport Electronics & Accessories',
+      invoice_no: 'NP-2026-2041',
+      issue_date: '2026-11-14',
+      currency: 'USD',
+      declared_subtotal: 1568.50,
+      computed_subtotal: 1513.50,
+      subtotal_variance: 55.00
+    },
+    columns: [
+      { key: 'source_line', label: 'PDF Line' },
+      { key: 'sku', label: 'SKU' },
+      { key: 'description', label: 'Description', isText: true },
+      { key: 'qty', label: 'Qty' },
+      { key: 'unit_price', label: 'Unit Price' },
+      { key: 'line_total', label: 'PDF Total' },
+      { key: 'computed_total', label: 'Computed' },
+      { key: 'status', label: 'Status' },
+      { key: 'issue', label: 'Issue / Note', isText: true }
+    ],
+    rows: [
+      { source_line: 5, sku: 'NP-HUB-101', description: '7-Port USB-C Aluminum Hub', qty: 20, unit_price: 18.50, line_total: 370.00, computed_total: 370.00, currency: 'USD', status: 'OK', issue: '' },
+      { source_line: 6, sku: 'NP-CAB-204', description: 'USB-C Braided Cable 2m (reinforced nylon jacket, retail sleeve)', qty: 40, unit_price: 6.25, line_total: 275.00, computed_total: 250.00, currency: 'USD', status: 'FLAGGED', issue: 'MATH_MISMATCH: 40 x 6.25 = 250.00, PDF shows 275.00 (+25.00)' },
+      { source_line: 8, sku: 'NP-STD-305', description: 'Foldable Laptop Stand', qty: 12, unit_price: 24.00, line_total: 288.00, computed_total: 288.00, currency: 'USD', status: 'OK', issue: '' },
+      { source_line: 9, sku: 'NP-CHG-408', description: '65W Dual-Port Desk Charger', qty: 15, unit_price: 28.00, line_total: 450.00, computed_total: 420.00, currency: 'USD', status: 'FLAGGED', issue: 'MATH_MISMATCH: 15 x 28.00 = 420.00, PDF shows 450.00 (+30.00)' },
+      { source_line: 10, sku: 'NP-ORG-512', description: 'Silicone Cable Organizer 5pk', qty: 35, unit_price: 5.30, line_total: 185.50, computed_total: 185.50, currency: 'USD', status: 'OK', issue: '' }
+    ],
+    evals: [
+      { name: 'Schema Compliance', passed: true, metric: '5/5 typed', detail: 'Normalized 3 mixed date strings to ISO 2026-11-14, merged wrapped description on line 7, and parsed comma decimal "$ 6,25" to 6.25.' },
+      { name: 'Math Cross-Check', passed: false, metric: '2 mismatches (+55.00)', detail: 'qty x unit_price != line_total on NP-CAB-204 (+25.00) and NP-CHG-408 (+30.00); declared subtotal exceeds computed sum by 55.00.' },
+      { name: 'Missing Required Fields', passed: true, metric: '0 missing', detail: 'Every invoice row contains non-null sku, description, qty, unit_price, and line_total.' },
+      { name: 'Duplicate SKU Check', passed: true, metric: '0 duplicates', detail: 'All 5 SKU codes are unique within invoice NP-2026-2041.' },
+      { name: 'Exception Count', passed: false, metric: '2 flagged rows', detail: '3 rows ready for import; 2 rows isolated for vendor credit note / invoice correction.' }
+    ],
+    exceptions: [
+      { code: 'MATH_MISMATCH', ref: 'Line 6 · NP-CAB-204', detail: 'Raw PDF reads "40  $ 6,25  275.00" with wrapped sub-line 7. Computed 40 x 6.25 = 250.00 USD; invoice overstates line by +25.00 USD.' },
+      { code: 'MATH_MISMATCH', ref: 'Line 9 · NP-CHG-408', detail: 'Raw PDF reads "15  USD 28.00  450.00". Computed 15 x 28.00 = 420.00 USD; invoice overstates line by +30.00 USD and inflates declared subtotal to 1,568.50.' }
+    ]
+  },
+
+  vendorB: {
+    id: 'vendorB',
+    vendorName: 'Alder Hardware & Furniture Fittings',
+    docType: 'Wholesale Price Sheet',
+    fileName: 'alder_fittings_q1_sheet.pdf',
+    trapSummary: 'Two-column bleed · mixed units · 1 missing SKU · 1 duplicate SKU',
+    schemaFields: [
+      'sku: str(required)',
+      'item_name: str',
+      'pack_unit: box|set|carton|pcs',
+      'pcs_per_unit: int(>0)',
+      'unit_price: Decimal',
+      'price_per_pc: Decimal',
+      'status: OK|FLAGGED'
+    ],
+    rawLines: [
+      { text: 'ALDER FURNITURE FITTINGS  ::  WHOLESALE CATALOG Q1  (USD)', kind: '' },
+      { text: 'COL-A: HINGES & SLIDES              | COL-B: FASTENERS & PULLS', kind: 'trap' },
+      { text: '------------------------------------+-----------------------------', kind: '' },
+      { text: 'AH-HNG-110 Soft-Close Hinge 110deg  | box (20 pcs)    18.40', kind: 'trap' },
+      { text: 'AH-SLD-220 Full-Ext Drawer Slide    | set of 2        11.60', kind: 'trap' },
+      { text: '[blank]    Brushed Steel Pull 160mm | pcs              2.85', kind: 'err' },
+      { text: 'AH-PIN-305 Nickel Shelf Support Pin | carton / 50      9.50', kind: 'trap' },
+      { text: 'AH-HNG-110 Soft-Close Hinge 110deg  | pcs             19.20 *promo', kind: 'err' },
+      { text: '------------------------------------+-----------------------------', kind: '' },
+      { text: 'Note: pack quantities vary by warehouse box label.', kind: '' }
+    ],
+    documentMeta: {
+      document_type: 'wholesale_price_sheet',
+      vendor: 'Alder Hardware & Furniture Fittings',
+      catalog_cycle: 'Q1',
+      currency: 'USD',
+      unique_skus_valid: 3,
+      duplicate_sku_conflicts: 1,
+      missing_sku_rows: 1
+    },
+    columns: [
+      { key: 'source_line', label: 'PDF Line' },
+      { key: 'sku', label: 'SKU' },
+      { key: 'item_name', label: 'Item Name', isText: true },
+      { key: 'pack_unit', label: 'Pack Unit' },
+      { key: 'pcs_per_unit', label: 'Pcs/Unit' },
+      { key: 'unit_price', label: 'Unit Price' },
+      { key: 'price_per_pc', label: 'Per Pc' },
+      { key: 'status', label: 'Status' },
+      { key: 'issue', label: 'Issue / Note', isText: true }
+    ],
+    rows: [
+      { source_line: 4, sku: 'AH-HNG-110', item_name: 'Soft-Close Hinge 110deg', pack_unit: 'box', pcs_per_unit: 20, unit_price: 18.40, price_per_pc: 0.92, currency: 'USD', status: 'OK', issue: '' },
+      { source_line: 5, sku: 'AH-SLD-220', item_name: 'Full-Ext Drawer Slide', pack_unit: 'set', pcs_per_unit: 2, unit_price: 11.60, price_per_pc: 5.80, currency: 'USD', status: 'OK', issue: '' },
+      { source_line: 6, sku: null, item_name: 'Brushed Steel Pull 160mm', pack_unit: 'pcs', pcs_per_unit: 1, unit_price: 2.85, price_per_pc: 2.85, currency: 'USD', status: 'FLAGGED', issue: 'MISSING_REQUIRED_FIELD: sku is empty in raw table' },
+      { source_line: 7, sku: 'AH-PIN-305', item_name: 'Nickel Shelf Support Pin', pack_unit: 'carton', pcs_per_unit: 50, unit_price: 9.50, price_per_pc: 0.19, currency: 'USD', status: 'OK', issue: '' },
+      { source_line: 8, sku: 'AH-HNG-110', item_name: 'Soft-Close Hinge 110deg', pack_unit: 'pcs', pcs_per_unit: 1, unit_price: 19.20, price_per_pc: 19.20, currency: 'USD', status: 'FLAGGED', issue: 'DUPLICATE_SKU: conflicts with line 4 (19.20/pcs vs 18.40/box of 20)' }
+    ],
+    evals: [
+      { name: 'Schema Compliance', passed: false, metric: '4/5 valid', detail: 'Parsed "box (20 pcs)", "set of 2", and "carton / 50" into typed unit + pcs_per_unit; row 6 failed required sku: str constraint.' },
+      { name: 'Math Cross-Check', passed: true, metric: '5/5 normalized', detail: 'Computed price_per_pc = unit_price / pcs_per_unit for all rows; exposed 20.9x per-piece jump on conflicting duplicate row 8.' },
+      { name: 'Missing Required Fields', passed: false, metric: '1 missing SKU', detail: 'Line 6 ("Brushed Steel Pull 160mm") has no SKU code and is blocked from silent import.' },
+      { name: 'Duplicate SKU Check', passed: false, metric: '1 duplicate SKU', detail: 'AH-HNG-110 appears on line 4 (box of 20 at 18.40) and line 8 (pcs at 19.20); requires buyer confirmation.' },
+      { name: 'Exception Count', passed: false, metric: '2 flagged rows', detail: '3 rows cleanly normalized; 2 rows quarantined with exact source-line citations.' }
+    ],
+    exceptions: [
+      { code: 'MISSING_REQUIRED_FIELD', ref: 'Line 6 · [blank SKU]', detail: 'Product "Brushed Steel Pull 160mm" (pcs, 2.85 USD) lacks a required SKU identifier in column 1.' },
+      { code: 'DUPLICATE_SKU', ref: 'Line 8 · AH-HNG-110', detail: 'Duplicate entry for AH-HNG-110 lists unit="pcs" at 19.20 USD vs line 4 unit="box (20 pcs)" at 18.40 USD (0.92/pc). Silent overwrite prevented.' }
+    ]
+  },
+
+  vendorC: {
+    id: 'vendorC',
+    vendorName: 'ClearPack Corrugated & Packaging',
+    docType: 'Technical Product Spec Table',
+    fileName: 'clearpack_specs_2026.pdf',
+    trapSummary: 'Aliased headers · merged spec cell · 1 empty field · 1 weight outlier',
+    schemaFields: [
+      'sku: str',
+      'product_name: str',
+      'dimensions_mm: str',
+      'material: str(required)',
+      'gross_weight_kg: float(0.01..25.0)',
+      'moq_units: int(>0)',
+      'status: OK|FLAGGED'
+    ],
+    rawLines: [
+      { text: 'CLEARPACK SUPPLIES  //  TECHNICAL PACKAGING SPEC SHEET', kind: '' },
+      { text: 'Item Ref#   Prod. Label          Dim (L*W*H cm) / Matl    Grs Wt   Min Ord', kind: 'trap' },
+      { text: '--------------------------------------------------------------------------', kind: '' },
+      { text: 'CP-BOX-350  RSC Shipping Carton  35x25x18 / 3-ply kraft   0.42 kg  100', kind: 'trap' },
+      { text: 'CP-MLR-240  Padded Kraft Mailer  24x32x4  / padded kraft  60 g     250', kind: 'trap' },
+      { text: 'CP-FLM-500  Pallet Stretch Film  50cm x 300m / --         2.15 kg   36', kind: 'err' },
+      { text: 'CP-BOX-600  Heavy Duty Carton    60x40x40 / 5-ply kraft  145.0 kg   50', kind: 'err' },
+      { text: 'CP-TAP-048  Reinforced Tape Roll 4.8cm x 66m / gum paper  210 g     72', kind: 'trap' },
+      { text: '--------------------------------------------------------------------------', kind: '' },
+      { text: 'Units mixed across rows (cm vs m, g vs kg); range rule: 0.01-25.0 kg.', kind: '' }
+    ],
+    documentMeta: {
+      document_type: 'technical_spec_table',
+      vendor: 'ClearPack Corrugated & Packaging',
+      dimension_unit: 'mm',
+      weight_unit: 'kg',
+      weight_range_kg: [0.01, 25.0]
+    },
+    columns: [
+      { key: 'source_line', label: 'PDF Line' },
+      { key: 'sku', label: 'SKU' },
+      { key: 'product_name', label: 'Product', isText: true },
+      { key: 'dimensions_mm', label: 'Dimensions' },
+      { key: 'material', label: 'Material', isText: true },
+      { key: 'gross_weight_kg', label: 'Weight (kg)' },
+      { key: 'moq_units', label: 'MOQ' },
+      { key: 'status', label: 'Status' },
+      { key: 'issue', label: 'Issue / Note', isText: true }
+    ],
+    rows: [
+      { source_line: 4, sku: 'CP-BOX-350', product_name: 'RSC Shipping Carton', dimensions_mm: '350x250x180 mm', material: '3-ply kraft', gross_weight_kg: 0.42, moq_units: 100, status: 'OK', issue: '' },
+      { source_line: 5, sku: 'CP-MLR-240', product_name: 'Padded Kraft Mailer', dimensions_mm: '240x320x40 mm', material: 'padded kraft', gross_weight_kg: 0.06, moq_units: 250, status: 'OK', issue: '' },
+      { source_line: 6, sku: 'CP-FLM-500', product_name: 'Pallet Stretch Film', dimensions_mm: '500 mm x 300 m', material: null, gross_weight_kg: 2.15, moq_units: 36, status: 'FLAGGED', issue: 'MISSING_REQUIRED_FIELD: material placeholder "--" is empty' },
+      { source_line: 7, sku: 'CP-BOX-600', product_name: 'Heavy Duty Carton', dimensions_mm: '600x400x400 mm', material: '5-ply kraft', gross_weight_kg: 145.0, moq_units: 50, status: 'FLAGGED', issue: 'WEIGHT_OUTLIER: 145.0 kg exceeds schema ceiling 25.0 kg (likely 1.45 kg decimal shift)' },
+      { source_line: 8, sku: 'CP-TAP-048', product_name: 'Reinforced Tape Roll', dimensions_mm: '48 mm x 66 m', material: 'gum paper', gross_weight_kg: 0.21, moq_units: 72, status: 'OK', issue: '' }
+    ],
+    evals: [
+      { name: 'Schema Compliance', passed: false, metric: '3/5 valid', detail: 'Mapped aliased headers (Item Ref#, Grs Wt, Min Ord), split merged "Dim / Matl" column, and converted 60 g / 210 g to kg; 2 rows failed constraints.' },
+      { name: 'Math Cross-Check', passed: false, metric: '1 range outlier', detail: 'CP-BOX-600 reports 145.0 kg per single carton — 5.8x above 25.0 kg schema ceiling (likely missing decimal point for 1.45 kg).' },
+      { name: 'Missing Required Fields', passed: false, metric: '1 blank field', detail: 'Line 6 (CP-FLM-500) contains "--" in required material field; converted to null and flagged.' },
+      { name: 'Duplicate SKU Check', passed: true, metric: '0 duplicates', detail: 'All 5 packaging SKU codes are unique.' },
+      { name: 'Exception Count', passed: false, metric: '2 flagged rows', detail: '3 rows pass all schema and physical range checks; 2 rows flagged before catalog import.' }
+    ],
+    exceptions: [
+      { code: 'MISSING_REQUIRED_FIELD', ref: 'Line 6 · CP-FLM-500', detail: 'Required field "material" is "--" after splitting merged "50cm x 300m / --" cell. Flagged for supplier spec confirmation (e.g. LLDPE gauge).' },
+      { code: 'WEIGHT_OUTLIER', ref: 'Line 7 · CP-BOX-600', detail: 'Extracted gross_weight_kg = 145.0 exceeds allowed 0.01–25.0 kg packaging unit range; would distort carrier freight calculations if imported unchecked.' }
+    ]
+  }
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let activeVendor = 'vendorA';
+let activeTab = 'json';
+let statusTimer = null;
+
+function buildPayload(v) {
+  const okCount = v.rows.filter(r => r.status === 'OK').length;
+  const flagCount = v.rows.filter(r => r.status !== 'OK').length;
+  const evalPassed = v.evals.filter(e => e.passed).length;
+  return {
+    schema_version: '1.0',
+    source_file: v.fileName,
+    document: v.documentMeta,
+    summary: {
+      extracted_rows: v.rows.length,
+      rows_ok: okCount,
+      rows_flagged: flagCount,
+      eval_checks_passed: evalPassed,
+      eval_checks_total: v.evals.length
+    },
+    records: v.rows,
+    exceptions: v.exceptions
+  };
+}
+
+function highlightJson(jsonStr) {
+  const safe = esc(jsonStr);
+  return safe.replace(
+    /(&quot;(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\&]|&(?!quot;))*&quot;)(\s*:)?|\b(true|false)\b|\b(null)\b|(-?\d+(?:\.\d+)?)/g,
+    (match, str, colon, boolVal, nullVal, numVal) => {
+      if (str) {
+        if (colon) return '<span class="jk">' + str + '</span>' + colon;
+        return '<span class="js">' + str + '</span>';
+      }
+      if (boolVal) return '<span class="jb">' + boolVal + '</span>';
+      if (nullVal) return '<span class="jnull">' + nullVal + '</span>';
+      if (numVal) return '<span class="jn">' + numVal + '</span>';
+      return match;
+    }
+  );
+}
+
+function csvCell(val) {
+  const str = val === null || val === undefined ? '' : String(val);
+  if (/[",\r\n]/.test(str)) {
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+  return str;
+}
+
+function buildCsv(v) {
+  const headers = v.columns.map(c => csvCell(c.label)).join(',');
+  const lines = v.rows.map(r => v.columns.map(c => csvCell(r[c.key])).join(','));
+  return '\uFEFF' + headers + '\r\n' + lines.join('\r\n') + '\r\n';
+}
+
+function flashStatus(text) {
+  const box = $('actionStatus');
+  box.textContent = text;
+  if (statusTimer) clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => { box.textContent = ''; }, 2600);
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '-9999px';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch (_) {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+function copyJson() {
+  const v = VENDORS[activeVendor];
+  const jsonText = JSON.stringify(buildPayload(v), null, 2);
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+    navigator.clipboard.writeText(jsonText).then(
+      () => flashStatus('Copied!'),
+      () => flashStatus(fallbackCopy(jsonText) ? 'Copied!' : 'Copy blocked by browser')
+    );
+  } else {
+    flashStatus(fallbackCopy(jsonText) ? 'Copied!' : 'Copy blocked by browser');
+  }
+}
+
+function triggerDownload(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function renderVendor(key) {
+  activeVendor = key;
+  const v = VENDORS[key];
+  const payload = buildPayload(v);
+
+  // Update vendor selector buttons
+  document.querySelectorAll('.vendor-btn').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.vendor === key));
+  });
+
+  // Update KPIs
+  $('kRows').textContent = String(payload.summary.extracted_rows);
+  $('kOk').textContent = String(payload.summary.rows_ok);
+  $('kFlag').textContent = String(payload.summary.rows_flagged);
+  $('kEvals').textContent = payload.summary.eval_checks_passed + '/' + payload.summary.eval_checks_total;
+
+  // Left panel — Raw Messy PDF Preview
+  $('rawFileChip').textContent = v.fileName;
+  $('rawVendorName').textContent = v.vendorName + ' · ' + v.docType;
+  $('rawTrapSummary').textContent = v.trapSummary;
+  $('rawBody').innerHTML = v.rawLines.map((line, i) => {
+    const cls = line.kind ? 'raw-line ' + line.kind : 'raw-line';
+    return '<div class="' + cls + '"><span class="ln">' + String(i + 1).padStart(2, '0') + '</span><span>' + esc(line.text) + '</span></div>';
+  }).join('');
+
+  // Right panel — Tab 1: Structured JSON
+  $('schemaStrip').innerHTML = '<strong>Strict Schema:</strong>' +
+    v.schemaFields.map(f => '<span class="schema-pill">' + esc(f) + '</span>').join('');
+  const jsonStr = JSON.stringify(payload, null, 2);
+  $('jsonBox').innerHTML = highlightJson(jsonStr);
+
+  // Right panel — Tab 2: Google Sheets / CSV Preview
+  $('sheetHead').innerHTML = '<tr>' + v.columns.map(c => '<th>' + esc(c.label) + '</th>').join('') + '</tr>';
+  $('sheetBody').innerHTML = v.rows.map(r => {
+    const isOk = r.status === 'OK';
+    const cells = v.columns.map(c => {
+      const val = r[c.key];
+      if (c.key === 'status') {
+        return '<td><span class="pill ' + (isOk ? 'ok' : 'flag') + '">' + esc(val) + '</span></td>';
+      }
+      const cls = c.isText ? ' class="text-col"' : '';
+      const disp = (val === null || val === undefined || val === '') ? '—' : (typeof val === 'number' && !Number.isInteger(val) ? val.toFixed(2) : String(val));
+      return '<td' + cls + '>' + esc(disp) + '</td>';
+    }).join('');
+    return '<tr class="' + (isOk ? 'row-ok' : 'row-flag') + '">' + cells + '</tr>';
+  }).join('');
+
+  // Right panel — Tab 3: Validation & Accuracy Checks (Evals)
+  $('evalGrid').innerHTML = v.evals.map(ev => {
+    const cls = ev.passed ? 'eval-card pass' : 'eval-card fail';
+    const pillCls = ev.passed ? 'ok' : 'err';
+    const pillTxt = ev.passed ? 'PASS · ' + ev.metric : 'FLAG · ' + ev.metric;
+    return '<div class="' + cls + '"><div class="eval-top"><strong>' + esc(ev.name) + '</strong><span class="pill ' + pillCls + '">' + esc(pillTxt) + '</span></div><p>' + esc(ev.detail) + '</p></div>';
+  }).join('');
+
+  $('excList').innerHTML = v.exceptions.map(ex =>
+    '<div class="exc-item"><div class="exc-item-top"><b>' + esc(ex.ref) + '</b><span class="pill err">' + esc(ex.code) + '</span></div><p>' + esc(ex.detail) + '</p></div>'
+  ).join('');
+}
+
+function selectTab(tabKey) {
+  activeTab = tabKey;
+  const mapping = { json: 'panelJson', sheet: 'panelSheet', evals: 'panelEvals' };
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.setAttribute('aria-selected', String(btn.dataset.tab === tabKey));
+  });
+  Object.keys(mapping).forEach(k => {
+    $(mapping[k]).hidden = (k !== tabKey);
+  });
+}
+
+document.querySelectorAll('.vendor-btn').forEach(btn => {
+  btn.addEventListener('click', () => renderVendor(btn.dataset.vendor));
+});
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+});
+$('copyJsonBtn').addEventListener('click', copyJson);
+$('dlJsonBtn').addEventListener('click', () => {
+  const jsonText = JSON.stringify(buildPayload(VENDORS[activeVendor]), null, 2);
+  triggerDownload(jsonText, 'validated_output.json', 'application/json;charset=utf-8');
+  flashStatus('Downloaded validated_output.json');
+});
+$('dlCsvBtn').addEventListener('click', () => {
+  const csvText = buildCsv(VENDORS[activeVendor]);
+  triggerDownload(csvText, 'clean_table.csv', 'text/csv;charset=utf-8');
+  flashStatus('Downloaded clean_table.csv');
+});
+
+renderVendor('vendorA');
+selectTab('json');
+</script>
+</body>
+</html>
